@@ -1,17 +1,19 @@
-const sb = window.supabase.createClient(
-  window.APP_CONFIG.SUPABASE_URL,
-  window.APP_CONFIG.SUPABASE_ANON_KEY
-);
+const { SUPABASE_URL, SUPABASE_ANON_KEY } = window.APP_CONFIG || {};
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+window.sb = sb;
 
-async function getCurrentUserProfile() {
+async function getCurrentUserAndProfile() {
   const { data: { user }, error } = await sb.auth.getUser();
-  if (error || !user) return null;
+  if (error || !user) return { user: null, profile: null };
 
   const { data: profile } = await sb
     .from("profiles")
     .select("*")
     .eq("id", user.id)
-    .single();
+    .maybeSingle();
 
-  return profile || { id: user.id, full_name: user.email, role: "rm" };
+  return {
+    user,
+    profile: profile || { id: user.id, full_name: user.email, role: "rm" }
+  };
 }
