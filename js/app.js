@@ -7,11 +7,49 @@ function formatINR(num) {
   return "₹" + Number(num || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 });
 }
 
+function showAuthScreen() {
+  const authView = document.getElementById("auth-view");
+  const appView = document.getElementById("app-view");
+  if (authView) authView.style.display = "flex";
+  if (appView) appView.style.display = "none";
+}
+
+function showWorkspaceScreen() {
+  const authView = document.getElementById("auth-view");
+  const appView = document.getElementById("app-view");
+  if (authView) authView.style.display = "none";
+  if (appView) appView.style.display = "flex";
+}
+
+function switchTab(tabId) {
+  const target = document.getElementById(tabId);
+  if (!target || target.classList.contains("hidden")) {
+    tabId = "tab-dashboard";
+  }
+
+  document.querySelectorAll(".tab-panel").forEach((panel) => {
+    panel.classList.toggle("hidden", panel.id !== tabId);
+  });
+
+  document.querySelectorAll(".nav-btn").forEach((btn) => {
+    btn.classList.toggle("active", btn.getAttribute("data-tab") === tabId);
+  });
+
+  const titleMap = {
+    "tab-dashboard": "Overview & Calculations",
+    "tab-import": "1. Excel Import (INV DATE)",
+    "tab-schemes": "2. Schemes & Rules"
+  };
+  const titleEl = document.getElementById("page-title");
+  if (titleEl) titleEl.textContent = titleMap[tabId] || "Incentive Management System";
+}
+
 function setRoleVisibility(role) {
   const isAdmin = role === "admin";
   document.querySelectorAll(".admin-only").forEach((el) => {
     el.classList.toggle("hidden", !isAdmin);
   });
+  switchTab("tab-dashboard");
 }
 
 function getRulePayloadFromForm(schemeId) {
@@ -97,45 +135,47 @@ async function renderRulesForSelectedScheme() {
 }
 
 async function initSession() {
-  const authView = document.getElementById("auth-view");
-  const appView = document.getElementById("app-view");
-  const userBadge = document.getElementById("user-badge");
-
+  showAuthScreen();
   try {
     const { user, profile } = await getCurrentUserAndProfile();
     currentUser = user;
     currentProfile = profile;
 
     if (!user) {
-      authView?.classList.remove("hidden");
-      appView?.classList.add("hidden");
+      showAuthScreen();
       return;
     }
 
-    authView?.classList.add("hidden");
-    appView?.classList.remove("hidden");
-    if (userBadge) {
-      userBadge.textContent = `${profile.full_name || user.email} (${profile.role})`;
+    showWorkspaceScreen();
+    const badge = document.getElementById("user-badge");
+    if (badge) {
+      badge.textContent = `${profile.full_name || user.email} (${profile.role})`;
     }
     setRoleVisibility(profile.role);
     await refreshDashboard();
   } catch (err) {
     console.error("initSession error:", err);
-    appView?.classList.remove("hidden");
+    showAuthScreen();
   }
 }
 
+document.querySelectorAll(".nav-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    switchTab(btn.getAttribute("data-tab"));
+  });
+});
+
 document.getElementById("login-form")?.addEventListener("submit", async (e) => {
   e.preventDefault();
-  const loginError = document.getElementById("login-error");
-  if (loginError) loginError.textContent = "";
+  const errEl = document.getElementById("login-error");
+  if (errEl) errEl.textContent = "";
 
   const email = document.getElementById("login-email").value.trim();
   const password = document.getElementById("login-password").value;
 
   const { error } = await sb.auth.signInWithPassword({ email, password });
   if (error) {
-    if (loginError) loginError.textContent = error.message;
+    if (errEl) errEl.textContent = error.message;
     return;
   }
   await initSession();
@@ -143,7 +183,9 @@ document.getElementById("login-form")?.addEventListener("submit", async (e) => {
 
 document.getElementById("logout-btn")?.addEventListener("click", async () => {
   await sb.auth.signOut();
-  await initSession();
+  currentUser = null;
+  currentProfile = null;
+  showAuthScreen();
 });
 
 document.getElementById("excel-file")?.addEventListener("change", async (e) => {
@@ -254,6 +296,7 @@ document.getElementById("scheme-form")?.addEventListener("submit", async (e) => 
   if (document.getElementById("rule-disc-min")) document.getElementById("rule-disc-min").value = 0;
   if (document.getElementById("rule-priority")) document.getElementById("rule-priority").value = 1;
   await refreshDashboard();
+  switchTab("tab-schemes");
 });
 
 document.getElementById("add-rule-btn")?.addEventListener("click", async () => {
@@ -339,6 +382,7 @@ document.getElementById("run-calc-btn")?.addEventListener("click", async () => {
   }
 
   await refreshDashboard();
+  switchTab("tab-dashboard");
 });
 
 async function refreshDashboard() {
