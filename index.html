@@ -3,72 +3,31 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Incentive Management System v2.0</title>
+  <title>Incentive Management System</title>
   <link rel="stylesheet" href="css/styles.css" />
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
-  <!-- Login View -->
-  <section class="card admin-only" id="scheme-section">
-  <h2>2. Create Incentive Scheme (Regular / Spot)</h2>
-  <form id="scheme-form" class="grid-3">
-    <input type="text" id="scheme-name" placeholder="Scheme Name (e.g. Dec 2026 Spot)" required />
-    <select id="scheme-type">
-      <option value="spot">Spot Incentive</option>
-      <option value="regular">Regular Incentive</option>
-    </select>
-    <select id="scheme-logic">
-      <option value="AND">BOTH (Discount AND Accessories)</option>
-      <option value="OR">EITHER (Discount OR Accessories)</option>
-      <option value="DISCOUNT_ONLY">DISCOUNT_ONLY</option>
-      <option value="ACCESSORIES_ONLY">ACCESSORIES_ONLY</option>
-    </select>
-
-    <input type="date" id="scheme-start" required />
-    <input type="date" id="scheme-end" required />
-    <div class="row">
-      <input type="number" id="srm-share" value="70" min="0" max="100" step="0.01" placeholder="SRM %" />
-      <input type="number" id="rm-share" value="30" min="0" max="100" step="0.01" placeholder="RM %" />
-    </div>
-
-    <!-- Model Dropdown (from SPOT INCENTIV_2.jpg) -->
-    <select id="rule-model" required>
-      <option value="">-- Select Model --</option>
-      <option value="VICTORIS LXI CNG">Victoris LXI CNG</option>
-      <option value="VICTORIS VXI CNG">Victoris VXI CNG &amp; other Variant</option>
-      <option value="VICTORIS">Victoris (All / Other Variant)</option>
-      <option value="DZIRE PETROL">DZIRE P (Petrol)</option>
-      <option value="DZIRE CNG">DZIRE CNG</option>
-      <option value="TOUR CNG">Tour CNG</option>
-      <option value="EECO CNG">EECO CNG</option>
-      <option value="EECO PETROL">EECO P (Petrol)</option>
-      <option value="SWIFT PETROL">SWIFT P (Petrol)</option>
-      <option value="SWIFT CNG">SWIFT CNG</option>
-      <option value="WAGON R PETROL">WAGON R P (Petrol)</option>
-      <option value="WAGON R CNG">WAGON R CNG</option>
-      <option value="ERTIGA">ERTIGA ALL Model</option>
-      <option value="ALTO">ALTO ALL Model</option>
-      <option value="BREZZA">BREZZA All Model</option>
-      <option value="BREZZA TURBO">BREZZA Turbo</option>
-    </select>
-
-    <input type="number" id="rule-disc-min" placeholder="Min Discount (e.g. 0)" step="0.01" value="0" />
-    <input type="number" id="rule-disc-max" placeholder="Max Discount (blank = no limit)" step="0.01" />
-
-    <!-- Accessories Input Field -->
-    <input type="number" id="rule-acc-min" placeholder="Min Accessories ₹ (e.g. 20000 / 40000)" step="0.01" />
-    <input type="number" id="rule-amount" placeholder="Incentive Amount (e.g. 15000)" step="0.01" required />
-
-    <button type="submit" class="btn primary">Save Scheme &amp; Rule</button>
-  </form>
-
-  <div class="row mt-2">
-    <select id="active-scheme-select"></select>
-    <button id="run-calc-btn" class="btn primary">Run Incentive Calculation</button>
+  <!-- LOGIN VIEW -->
+  <div id="auth-view" class="auth-card card">
+    <h1>Incentive Management System</h1>
+    <p class="muted">Sign in with your Supabase account</p>
+    <form id="login-form">
+      <label>
+        Email
+        <input type="email" id="login-email" required autocomplete="email" />
+      </label>
+      <label>
+        Password
+        <input type="password" id="login-password" required autocomplete="current-password" />
+      </label>
+      <button type="submit" class="btn primary">Sign In</button>
+      <p id="login-error" class="error-text"></p>
+    </form>
   </div>
-</section>
-    <!-- Main App View -->
+
+  <!-- MAIN APP VIEW -->
   <div id="app-view" class="hidden">
     <header class="topbar">
       <div>
@@ -79,24 +38,39 @@
     </header>
 
     <main class="container">
-      <!-- KPI Summary -->
-      <section class="grid-4" id="kpi-grid">
-        <div class="card kpi"><span>Active Sales (INV DATE)</span><strong id="kpi-sales">0</strong></div>
-        <div class="card kpi"><span>Gross Incentive</span><strong id="kpi-gross">₹0</strong></div>
-        <div class="card kpi"><span>SRM Share</span><strong id="kpi-srm">₹0</strong></div>
-        <div class="card kpi"><span>RM Share</span><strong id="kpi-rm">₹0</strong></div>
+      <!-- KPI CARDS -->
+      <section class="grid-4">
+        <div class="card kpi">
+          <span>Active Sales (INV DATE)</span>
+          <strong id="kpi-sales-count">0</strong>
+        </div>
+        <div class="card kpi">
+          <span>Gross Incentive</span>
+          <strong id="kpi-gross-incentive">₹0</strong>
+        </div>
+        <div class="card kpi">
+          <span>SRM Share</span>
+          <strong id="kpi-srm-share">₹0</strong>
+        </div>
+        <div class="card kpi">
+          <span>RM Share</span>
+          <strong id="kpi-rm-share">₹0</strong>
+        </div>
       </section>
 
-      <!-- Admin: Excel Import (Uses INV DATE only) -->
+      <!-- EXCEL IMPORT (ADMIN ONLY) -->
       <section class="card admin-only" id="import-section">
         <h2>1. Excel Import Centre (INV DATE)</h2>
+        <p class="muted">
+          Uses <strong>INV DATE</strong> as the sole governing date. <strong>TALLY DATE</strong> is ignored.
+        </p>
         <div class="row">
-          <input type="file" id="excel-file-input" accept=".xlsx,.xls,.csv" />
+          <input type="file" id="excel-file" accept=".xlsx,.xls,.csv" />
           <select id="sheet-select"></select>
           <button id="preview-btn" class="btn">Preview Rows</button>
           <button id="import-btn" class="btn primary" disabled>Import to Supabase</button>
         </div>
-        <p id="import-status" class="muted"></p>
+        <div id="import-status" class="muted mt-2"></div>
         <div class="table-wrap">
           <table id="preview-table">
             <thead>
@@ -106,6 +80,7 @@
                 <th>INV. NO.</th>
                 <th>CHASSIS</th>
                 <th>MODEL</th>
+                <th>FUEL</th>
                 <th>DISCOUNT</th>
                 <th>ACCESSORIES</th>
                 <th>RM</th>
@@ -118,39 +93,70 @@
         </div>
       </section>
 
-      <!-- Admin: Quick Scheme Creator -->
+      <!-- SCHEME & RULE BUILDER (ADMIN ONLY) -->
       <section class="card admin-only" id="scheme-section">
-        <h2>2. Create Incentive Scheme (Regular / Spot)</h2>
+        <h2>2. Create Incentive Scheme &amp; Rules (Regular / Spot)</h2>
         <form id="scheme-form" class="grid-3">
-          <input type="text" id="scheme-name" placeholder="Scheme Name (e.g. Dec 2026 Spot)" required />
+          <input type="text" id="scheme-name" placeholder="Scheme Name (e.g. DEC-2026)" required />
           <select id="scheme-type">
             <option value="spot">Spot Incentive</option>
             <option value="regular">Regular Incentive</option>
           </select>
           <select id="scheme-logic">
-            <option value="AND">AND</option>
-            <option value="OR">OR</option>
             <option value="DISCOUNT_ONLY">DISCOUNT_ONLY</option>
             <option value="ACCESSORIES_ONLY">ACCESSORIES_ONLY</option>
+            <option value="AND">BOTH (Discount AND Accessories)</option>
+            <option value="OR">EITHER (Discount OR Accessories)</option>
           </select>
+
           <input type="date" id="scheme-start" required />
           <input type="date" id="scheme-end" required />
           <div class="row">
             <input type="number" id="srm-share" value="70" min="0" max="100" step="0.01" placeholder="SRM %" />
             <input type="number" id="rm-share" value="30" min="0" max="100" step="0.01" placeholder="RM %" />
           </div>
-          <input type="text" id="rule-model" placeholder="Model Match (e.g. VICTORIS LXI CNG)" required />
-          <input type="number" id="rule-disc-max" placeholder="Max Discount (e.g. 50000)" step="0.01" />
-          <input type="number" id="rule-amount" placeholder="Incentive Amount (e.g. 15000)" step="0.01" required />
-          <button type="submit" class="btn primary">Save Scheme & Rule</button>
+
+          <!-- Model Dropdown -->
+          <select id="rule-model" required>
+            <option value="">-- Select Model --</option>
+            <option value="VICTORIS LXI CNG">Victoris LXI CNG</option>
+            <option value="VICTORIS VXI CNG">Victoris VXI CNG &amp; other Variant</option>
+            <option value="VICTORIS">Victoris (All / Other Variant)</option>
+            <option value="DZIRE PETROL">DZIRE P (Petrol)</option>
+            <option value="DZIRE CNG">DZIRE CNG</option>
+            <option value="TOUR CNG">Tour CNG</option>
+            <option value="EECO CNG">EECO CNG</option>
+            <option value="EECO PETROL">EECO P (Petrol)</option>
+            <option value="SWIFT PETROL">SWIFT P (Petrol)</option>
+            <option value="SWIFT CNG">SWIFT CNG</option>
+            <option value="WAGON R PETROL">WAGON R P (Petrol)</option>
+            <option value="WAGON R CNG">WAGON R CNG</option>
+            <option value="ERTIGA">ERTIGA ALL Model</option>
+            <option value="ALTO">ALTO ALL Model</option>
+            <option value="BREZZA">BREZZA All Model</option>
+            <option value="BREZZA TURBO">BREZZA Turbo</option>
+          </select>
+
+          <input type="number" id="rule-disc-min" placeholder="Min Discount (e.g. 0)" step="0.01" value="0" />
+          <input type="number" id="rule-disc-max" placeholder="Max Discount (blank = no limit)" step="0.01" />
+
+          <input type="number" id="rule-acc-min" placeholder="Min Accessories ₹ (optional)" step="0.01" />
+          <input type="number" id="rule-priority" placeholder="Priority (1, 2, 3...)" step="1" value="1" />
+          <input type="number" id="rule-amount" placeholder="Incentive Amount ₹ (e.g. 1500)" step="0.01" required />
+
+          <button type="submit" class="btn primary">Save Scheme &amp; First Rule</button>
+          <button type="button" id="add-rule-btn" class="btn">Add Rule to Selected Scheme</button>
         </form>
+
         <div class="row mt-2">
           <select id="active-scheme-select"></select>
           <button id="run-calc-btn" class="btn primary">Run Incentive Calculation</button>
         </div>
+
+        <div id="scheme-rules-box" class="mt-2"></div>
       </section>
 
-      <!-- Calculations & Ledger -->
+      <!-- CALCULATIONS TABLE -->
       <section class="card">
         <h2>3. Incentive Calculations</h2>
         <div class="table-wrap">
@@ -165,7 +171,7 @@
                 <th>Amount</th>
                 <th>Status</th>
                 <th>Explanation</th>
-                <th class="admin-only">Action</th>
+                <th>Action</th>
               </tr>
             </thead>
             <tbody></tbody>
