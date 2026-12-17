@@ -1,61 +1,75 @@
-function normalizeHeader(h) {
-  return String(h || "").trim().toUpperCase().replace(/\s+/g, " ");
-}
-
 function parseExcelDate(val) {
   if (!val) return null;
   if (val instanceof Date && !isNaN(val)) {
     return val.toISOString().slice(0, 10);
   }
   if (typeof val === "number") {
-    const d = XLSX.SSF.parse_date_code(val);
-    if (d && d.y && d.m && d.d) {
-      return `${String(d.y).padStart(4, "0")}-${String(d.m).padStart(2, "0")}-${String(d.d).padStart(2, "0")}`;
+    const dt = XLSX.SSF.parse_date_code(val);
+    if (dt && dt.y && dt.m && dt.d) {
+      return `${String(dt.y).padStart(4, "0")}-${String(dt.m).padStart(2, "0")}-${String(dt.d).padStart(2, "0")}`;
     }
   }
-  const parsed = new Date(val);
+  const str = String(val).trim();
+  const dmy = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+  if (dmy) {
+    return `${dmy[3]}-${dmy[2].padStart(2, "0")}-${dmy[1].padStart(2, "0")}`;
+  }
+  const parsed = new Date(str);
   return isNaN(parsed) ? null : parsed.toISOString().slice(0, 10);
 }
 
-function mapExcelRows(rawRows) {
-  return rawRows.map((row, idx) => {
-    const cleaned = {};
-    Object.keys(row).forEach((k) => {
-      cleaned[normalizeHeader(k)] = row[k];
-    });
+function toNum(val) {
+  if (val == null || val === "") return 0;
+  const n = Number(String(val).replace(/[,₹\s]/g, ""));
+  return isNaN(n) ? 0 : n;
+}
 
-    const saleDate = parseExcelDate(cleaned["INV DATE"]);
-    const invoiceNo = String(cleaned["INV. NO."] || cleaned["INV NO"] || "").trim();
-    const chassisNo = String(cleaned["CHASSIS NUMBER"] || cleaned["CHASSIS NO"] || "").trim();
-    const customerRaw = String(cleaned["CUSTOMER NAME"] || cleaned["CUSTOMER  NAME"] || "").trim();
-    const vehModelRaw = String(cleaned["VEH.MODEL"] || cleaned["VEH MODEL"] || "").trim();
-    const discount = Number(cleaned["SPECIAL DISCOUNT"] ?? 0);
-    const accessories = Number(cleaned["ACCESSORIES"] ?? 0);
-    const rmRaw = String(cleaned["RM NAME"] || "").trim();
-    const srmRaw = String(cleaned["SRM NAME"] || "").trim();
+function normalizeRow(raw, idx) {
+  const sn = raw["S.N."] ?? raw["SN"] ?? raw["SR NO"] ?? idx + 1;
+  const invDate = parseExcelDate(raw["INV DATE"]); // Strictly INV DATE, never TALLY DATE
+  const invoiceNo = String(raw["INV. NO."] ?? raw["INVOICE NO"] ?? "").trim();
+  const chassisNo = String(raw["CHASSIS NO"] ?? raw["CHASSIS"] ?? "").trim();
+  const modelRaw = String(raw["VEH.MODEL"] ?? raw["MODEL"] ?? "").trim();
+  const discount = toNum(raw["SPECIAL DISCOUNT"] ?? raw["DISCOUNT"]);
+  const accessories = toNum(raw["ACCESSORIES"] ?? raw["ACCESSORIES AMT"]);
+  const rmName = String(raw["RM NAME"] ?? raw["RM"] ?? "").trim();
+  const srmName = String(raw["SRM NAME"] ?? raw["SRM"] ?? "").trim();
 
-    const flags = [];
-    if (!saleDate) flags.push("Missing INV DATE");
-    if (!invoiceNo) flags.push("Missing INV. NO.");
-    if (!chassisNo) flags.push("Missing CHASSIS NUMBER");
-    if (!vehModelRaw) flags.push("Missing VEH.MODEL");
-    if (!rmRaw) flags.push("Missing RM NAME");
+  const statusText = `${invoiceNo} ${modelRaw} ${rmName} ${srmName}`.toUpperCase();
+  let saleStatus = "active";
+  if (statusText.includes("CANCEL")) saleStatus = "cancelled";
+  else if (statusText.includes("RETURN")) saleStatus = "returned";
 
-    return {
-      serial_no: Number(cleaned["S.N."] || idx + 1),
-      sale_date: saleDate,
-      invoice_no: invoiceNo,
-      chassis_no: chassisNo,
-      customer_raw: customerRaw,
-      customer_name: customerRaw.split("-")[0].trim(),
-      veh_model_raw: vehModelRaw,
-      model_normalized: vehModelRaw.toUpperCase(),
-      special_discount: Number.isFinite(discount) ? discount : 0,
-      accessories_amount: Number.isFinite(accessories) ? accessories : 0,
-      rm_raw: rmRaw || null,
-      srm_raw: srmRaw || null,
-      sale_status: flags.length ? "flagged" : "active",
-      flag_reason: flags.join("; ") || null
-    };
-  });
+  const fuelType = detectFuelType(modelRaw);
+  const errors = [];
+  if (!invoiceNo) errors.push("Missing INV. NO.");
+  if (!invDate) errors.push("Invalid/Missing INV DATE");
+  if (!modelRaw) errors.push("Missing VEH.MODEL");
+
+  return {
+    sn,
+    sale_date: invDate,
+    invoice_no: invoiceNo,
+    chassis_no: chassisNo || null,
+    veh_model_raw: modelRaw,
+    model_normalized: modelRaw.toUpperCase(),
+    fuel_type: fuelType,
+    special_discount: discount,
+    accessories_amount: accessories,
+    rm_name_raw: rmName || null,
+    srm_name_raw: srmName || null,
+    sale_status: saleStatus,
+    _errors: errors
+  };
+}
+
+async function readWorkbookSheets(file) {
+  const buf = await file.arrayBuffer();
+  return XLSX.read(buf, { type: "array", cellDates: true });
+}
+
+function extractSheetRows(workbook, sheetName) {
+  const sheet = workbook.Sheets[sheetName];
+  const rawRows = XLSX.utils.sheet_to_json(sheet, { defval: "" });
+  return rawRows.map((r, i) => normalizeRow(r, i));
 }
