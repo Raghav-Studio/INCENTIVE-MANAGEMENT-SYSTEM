@@ -1,1 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Incentive Management System v2.0</title>
+  <link rel="stylesheet" href="css/styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+  <!-- Login View -->
+  <section id="login-view" class="card auth-card">
+    <h1>Incentive Management System</h1>
+    <p class="muted">Sign in with your Supabase account</p>
+    <form id="login-form">
+      <label>Email
+        <input type="email" id="login-email" required />
+      </label>
+      <label>Password
+        <input type="password" id="login-password" required />
+      </label>
+      <button type="submit" class="btn primary">Sign In</button>
+    </form>
+    <p id="auth-message" class="error-text"></p>
+  </section>
 
+  <!-- Main App View -->
+  <div id="app-view" class="hidden">
+    <header class="topbar">
+      <div>
+        <strong>Incentive Management System v2.0</strong>
+        <span id="user-badge" class="badge"></span>
+      </div>
+      <button id="logout-btn" class="btn">Sign Out</button>
+    </header>
+
+    <main class="container">
+      <!-- KPI Summary -->
+      <section class="grid-4" id="kpi-grid">
+        <div class="card kpi"><span>Active Sales (INV DATE)</span><strong id="kpi-sales">0</strong></div>
+        <div class="card kpi"><span>Gross Incentive</span><strong id="kpi-gross">₹0</strong></div>
+        <div class="card kpi"><span>SRM Share</span><strong id="kpi-srm">₹0</strong></div>
+        <div class="card kpi"><span>RM Share</span><strong id="kpi-rm">₹0</strong></div>
+      </section>
+
+      <!-- Admin: Excel Import (Uses INV DATE only) -->
+      <section class="card admin-only" id="import-section">
+        <h2>1. Excel Import Centre (INV DATE)</h2>
+        <div class="row">
+          <input type="file" id="excel-file-input" accept=".xlsx,.xls,.csv" />
+          <select id="sheet-select"></select>
+          <button id="preview-btn" class="btn">Preview Rows</button>
+          <button id="import-btn" class="btn primary" disabled>Import to Supabase</button>
+        </div>
+        <p id="import-status" class="muted"></p>
+        <div class="table-wrap">
+          <table id="preview-table">
+            <thead>
+              <tr>
+                <th>S.N.</th>
+                <th>INV DATE (sale_date)</th>
+                <th>INV. NO.</th>
+                <th>CHASSIS</th>
+                <th>MODEL</th>
+                <th>DISCOUNT</th>
+                <th>ACCESSORIES</th>
+                <th>RM</th>
+                <th>SRM</th>
+                <th>Status / Flag</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Admin: Quick Scheme Creator -->
+      <section class="card admin-only" id="scheme-section">
+        <h2>2. Create Incentive Scheme (Regular / Spot)</h2>
+        <form id="scheme-form" class="grid-3">
+          <input type="text" id="scheme-name" placeholder="Scheme Name (e.g. Dec 2026 Spot)" required />
+          <select id="scheme-type">
+            <option value="spot">Spot Incentive</option>
+            <option value="regular">Regular Incentive</option>
+          </select>
+          <select id="scheme-logic">
+            <option value="AND">AND</option>
+            <option value="OR">OR</option>
+            <option value="DISCOUNT_ONLY">DISCOUNT_ONLY</option>
+            <option value="ACCESSORIES_ONLY">ACCESSORIES_ONLY</option>
+          </select>
+          <input type="date" id="scheme-start" required />
+          <input type="date" id="scheme-end" required />
+          <div class="row">
+            <input type="number" id="srm-share" value="70" min="0" max="100" step="0.01" placeholder="SRM %" />
+            <input type="number" id="rm-share" value="30" min="0" max="100" step="0.01" placeholder="RM %" />
+          </div>
+          <input type="text" id="rule-model" placeholder="Model Match (e.g. VICTORIS LXI CNG)" required />
+          <input type="number" id="rule-disc-max" placeholder="Max Discount (e.g. 50000)" step="0.01" />
+          <input type="number" id="rule-amount" placeholder="Incentive Amount (e.g. 15000)" step="0.01" required />
+          <button type="submit" class="btn primary">Save Scheme & Rule</button>
+        </form>
+        <div class="row mt-2">
+          <select id="active-scheme-select"></select>
+          <button id="run-calc-btn" class="btn primary">Run Incentive Calculation</button>
+        </div>
+      </section>
+
+      <!-- Calculations & Ledger -->
+      <section class="card">
+        <h2>3. Incentive Calculations</h2>
+        <div class="table-wrap">
+          <table id="calc-table">
+            <thead>
+              <tr>
+                <th>INV DATE</th>
+                <th>Invoice</th>
+                <th>Model</th>
+                <th>Beneficiary</th>
+                <th>Role</th>
+                <th>Amount</th>
+                <th>Status</th>
+                <th>Explanation</th>
+                <th class="admin-only">Action</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/supabaseClient.js"></script>
+  <script src="js/excelImporter.js"></script>
+  <script src="js/schemeEngine.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
