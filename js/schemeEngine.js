@@ -12,12 +12,10 @@ function modelMatchesRule(saleModelRaw, rulePattern) {
 
   if (!patternUpper) return false;
 
-  // Check fuel type constraint if rule mentions CNG, TURBO, or PETROL
   if (patternUpper.includes("CNG") && saleFuel !== "CNG") return false;
   if (patternUpper.includes("TURBO") && saleFuel !== "TURBO") return false;
   if (patternUpper.includes("PETROL") && saleFuel !== "PETROL") return false;
 
-  // Remove fuel keywords to match base model/variant words
   const baseWords = patternUpper
     .replace(/\b(CNG|TURBO|PETROL)\b/g, "")
     .trim()
@@ -59,7 +57,7 @@ function evaluateSaleForScheme(sale, scheme, rules) {
     if (logic === "DISCOUNT_ONLY") return discountOk;
     if (logic === "ACCESSORIES_ONLY") return accOk;
     if (logic === "OR") return discountOk || accOk;
-    return discountOk && accOk; // AND (BOTH)
+    return discountOk && accOk;
   });
 
   if (!matchedRule) {
