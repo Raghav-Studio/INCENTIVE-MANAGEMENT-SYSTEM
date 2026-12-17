@@ -3,12 +3,6 @@ let currentProfile = null;
 let currentWorkbook = null;
 let parsedPreviewRows = [];
 
-const authView = document.getElementById("auth-view");
-const appView = document.getElementById("app-view");
-const loginForm = document.getElementById("login-form");
-const loginError = document.getElementById("login-error");
-const userBadge = document.getElementById("user-badge");
-
 function formatINR(num) {
   return "₹" + Number(num || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 });
 }
@@ -21,18 +15,20 @@ function setRoleVisibility(role) {
 }
 
 function getRulePayloadFromForm(schemeId) {
-  const discMinRaw = document.getElementById("rule-disc-min").value;
-  const discMaxRaw = document.getElementById("rule-disc-max").value;
-  const accMinRaw = document.getElementById("rule-acc-min").value;
-  const priorityRaw = document.getElementById("rule-priority").value;
+  const discMinRaw = document.getElementById("rule-disc-min")?.value ?? "0";
+  const discMaxRaw = document.getElementById("rule-disc-max")?.value ?? "";
+  const accMinRaw = document.getElementById("rule-acc-min")?.value ?? "";
+  const priorityRaw = document.getElementById("rule-priority")?.value ?? "1";
+  const modelVal = (document.getElementById("rule-model")?.value || "").trim().toUpperCase();
+  const amountVal = Number(document.getElementById("rule-amount")?.value || 0);
 
   return {
     scheme_id: schemeId,
-    model_pattern: document.getElementById("rule-model").value.trim().toUpperCase(),
+    model_pattern: modelVal,
     discount_min: discMinRaw === "" ? 0 : Number(discMinRaw),
     discount_max: discMaxRaw === "" ? null : Number(discMaxRaw),
     min_accessories: accMinRaw === "" ? null : Number(accMinRaw),
-    incentive_amount: Number(document.getElementById("rule-amount").value),
+    incentive_amount: amountVal,
     incentive_mode: "per_vehicle",
     priority: priorityRaw === "" ? 1 : Number(priorityRaw)
   };
@@ -40,9 +36,10 @@ function getRulePayloadFromForm(schemeId) {
 
 async function renderRulesForSelectedScheme() {
   const box = document.getElementById("scheme-rules-box");
-  const schemeId = document.getElementById("active-scheme-select").value;
-  if (!box || !schemeId) {
-    if (box) box.innerHTML = "";
+  const schemeId = document.getElementById("active-scheme-select")?.value;
+  if (!box) return;
+  if (!schemeId) {
+    box.innerHTML = "";
     return;
   }
 
@@ -78,7 +75,7 @@ async function renderRulesForSelectedScheme() {
               <td>${r.discount_min ?? 0} to ${r.discount_max == null ? "∞" : r.discount_max}</td>
               <td>${r.min_accessories == null ? "-" : formatINR(r.min_accessories)}</td>
               <td>${formatINR(r.incentive_amount)}</td>
-              <td><button class="btn danger delete-rule-btn" data-id="${r.id}">Delete</button></td>
+              <td><button type="button" class="btn danger delete-rule-btn" data-id="${r.id}">Delete</button></td>
             </tr>
           `).join("")}
         </tbody>
@@ -94,87 +91,107 @@ async function renderRulesForSelectedScheme() {
         alert("Delete rule error: " + delErr.message);
         return;
       }
-      renderRulesForSelectedScheme();
+      await renderRulesForSelectedScheme();
     });
   });
 }
 
 async function initSession() {
-  const { user, profile } = await getCurrentUserAndProfile();
-  currentUser = user;
-  currentProfile = profile;
+  const authView = document.getElementById("auth-view");
+  const appView = document.getElementById("app-view");
+  const userBadge = document.getElementById("user-badge");
 
-  if (!user) {
-    authView.classList.remove("hidden");
-    appView.classList.add("hidden");
-    return;
+  try {
+    const { user, profile } = await getCurrentUserAndProfile();
+    currentUser = user;
+    currentProfile = profile;
+
+    if (!user) {
+      authView?.classList.remove("hidden");
+      appView?.classList.add("hidden");
+      return;
+    }
+
+    authView?.classList.add("hidden");
+    appView?.classList.remove("hidden");
+    if (userBadge) {
+      userBadge.textContent = `${profile.full_name || user.email} (${profile.role})`;
+    }
+    setRoleVisibility(profile.role);
+    await refreshDashboard();
+  } catch (err) {
+    console.error("initSession error:", err);
+    appView?.classList.remove("hidden");
   }
-
-  authView.classList.add("hidden");
-  appView.classList.remove("hidden");
-  userBadge.textContent = `${profile.full_name || user.email} (${profile.role})`;
-  setRoleVisibility(profile.role);
-  await refreshDashboard();
 }
 
-loginForm.addEventListener("submit", async (e) => {
+document.getElementById("login-form")?.addEventListener("submit", async (e) => {
   e.preventDefault();
-  loginError.textContent = "";
+  const loginError = document.getElementById("login-error");
+  if (loginError) loginError.textContent = "";
+
   const email = document.getElementById("login-email").value.trim();
   const password = document.getElementById("login-password").value;
 
   const { error } = await sb.auth.signInWithPassword({ email, password });
   if (error) {
-    loginError.textContent = error.message;
+    if (loginError) loginError.textContent = error.message;
     return;
   }
   await initSession();
 });
 
-document.getElementById("logout-btn").addEventListener("click", async () => {
+document.getElementById("logout-btn")?.addEventListener("click", async () => {
   await sb.auth.signOut();
   await initSession();
 });
 
-document.getElementById("excel-file").addEventListener("change", async (e) => {
+document.getElementById("excel-file")?.addEventListener("change", async (e) => {
   const file = e.target.files[0];
   if (!file) return;
   currentWorkbook = await readWorkbookSheets(file);
   const select = document.getElementById("sheet-select");
-  select.innerHTML = currentWorkbook.SheetNames
-    .map((name) => `<option value="${name}">${name}</option>`)
-    .join("");
+  if (select) {
+    select.innerHTML = currentWorkbook.SheetNames
+      .map((name) => `<option value="${name}">${name}</option>`)
+      .join("");
+  }
 });
 
-document.getElementById("preview-btn").addEventListener("click", () => {
-  const sheetName = document.getElementById("sheet-select").value;
+document.getElementById("preview-btn")?.addEventListener("click", () => {
+  const sheetName = document.getElementById("sheet-select")?.value;
   if (!currentWorkbook || !sheetName) return;
 
   parsedPreviewRows = extractSheetRows(currentWorkbook, sheetName);
   const tbody = document.querySelector("#preview-table tbody");
-  tbody.innerHTML = parsedPreviewRows.slice(0, 50).map((r) => `
-    <tr>
-      <td>${r.sn}</td>
-      <td>${r.sale_date || ""}</td>
-      <td>${r.invoice_no}</td>
-      <td>${r.chassis_no || ""}</td>
-      <td>${r.veh_model_raw}</td>
-      <td>${r.fuel_type}</td>
-      <td>${formatINR(r.special_discount)}</td>
-      <td>${formatINR(r.accessories_amount)}</td>
-      <td>${r.rm_name_raw || ""}</td>
-      <td>${r.srm_name_raw || ""}</td>
-      <td>${r._errors.length ? r._errors.join(", ") : r.sale_status}</td>
-    </tr>
-  `).join("");
+  if (tbody) {
+    tbody.innerHTML = parsedPreviewRows.slice(0, 50).map((r) => `
+      <tr>
+        <td>${r.sn}</td>
+        <td>${r.sale_date || ""}</td>
+        <td>${r.invoice_no}</td>
+        <td>${r.chassis_no || ""}</td>
+        <td>${r.veh_model_raw}</td>
+        <td>${r.fuel_type}</td>
+        <td>${formatINR(r.special_discount)}</td>
+        <td>${formatINR(r.accessories_amount)}</td>
+        <td>${r.rm_name_raw || ""}</td>
+        <td>${r.srm_name_raw || ""}</td>
+        <td>${r._errors.length ? r._errors.join(", ") : r.sale_status}</td>
+      </tr>
+    `).join("");
+  }
 
   const validRows = parsedPreviewRows.filter((r) => r._errors.length === 0);
-  document.getElementById("import-status").textContent =
-    `Parsed ${parsedPreviewRows.length} rows (${validRows.length} valid, ${parsedPreviewRows.length - validRows.length} with errors). Showing first 50 rows.`;
-  document.getElementById("import-btn").disabled = validRows.length === 0;
+  const statusEl = document.getElementById("import-status");
+  if (statusEl) {
+    statusEl.textContent = `Parsed ${parsedPreviewRows.length} rows (${validRows.length} valid, ${parsedPreviewRows.length - validRows.length} with errors). Showing first 50 rows.`;
+  }
+  const importBtn = document.getElementById("import-btn");
+  if (importBtn) importBtn.disabled = validRows.length === 0;
 });
 
-document.getElementById("import-btn").addEventListener("click", async () => {
+document.getElementById("import-btn")?.addEventListener("click", async () => {
   const validRows = parsedPreviewRows
     .filter((r) => r._errors.length === 0)
     .map(({ _errors, fuel_type, ...dbRow }) => ({
@@ -196,16 +213,16 @@ document.getElementById("import-btn").addEventListener("click", async () => {
   await refreshDashboard();
 });
 
-document.getElementById("scheme-form").addEventListener("submit", async (e) => {
+document.getElementById("scheme-form")?.addEventListener("submit", async (e) => {
   e.preventDefault();
-  const modelVal = document.getElementById("rule-model").value.trim();
+  const modelVal = (document.getElementById("rule-model")?.value || "").trim();
   if (!modelVal) {
     alert("Please select a model from the dropdown.");
     return;
   }
 
-  const srmPct = Number(document.getElementById("srm-share").value || 70);
-  const rmPct = Number(document.getElementById("rm-share").value || 30);
+  const srmPct = Number(document.getElementById("srm-share")?.value || 70);
+  const rmPct = Number(document.getElementById("rm-share")?.value || 30);
 
   const { data: scheme, error } = await sb.from("incentive_schemes").insert({
     name: document.getElementById("scheme-name").value.trim(),
@@ -232,17 +249,17 @@ document.getElementById("scheme-form").addEventListener("submit", async (e) => {
   }
 
   e.target.reset();
-  document.getElementById("srm-share").value = 70;
-  document.getElementById("rm-share").value = 30;
-  document.getElementById("rule-disc-min").value = 0;
-  document.getElementById("rule-priority").value = 1;
+  if (document.getElementById("srm-share")) document.getElementById("srm-share").value = 70;
+  if (document.getElementById("rm-share")) document.getElementById("rm-share").value = 30;
+  if (document.getElementById("rule-disc-min")) document.getElementById("rule-disc-min").value = 0;
+  if (document.getElementById("rule-priority")) document.getElementById("rule-priority").value = 1;
   await refreshDashboard();
 });
 
-document.getElementById("add-rule-btn").addEventListener("click", async () => {
-  const schemeId = document.getElementById("active-scheme-select").value;
-  const modelVal = document.getElementById("rule-model").value.trim();
-  const amountVal = document.getElementById("rule-amount").value;
+document.getElementById("add-rule-btn")?.addEventListener("click", async () => {
+  const schemeId = document.getElementById("active-scheme-select")?.value;
+  const modelVal = (document.getElementById("rule-model")?.value || "").trim();
+  const amountVal = document.getElementById("rule-amount")?.value;
 
   if (!schemeId) {
     alert("Please select a scheme from the dropdown first.");
@@ -264,12 +281,12 @@ document.getElementById("add-rule-btn").addEventListener("click", async () => {
   alert("New rule added to selected scheme!");
 });
 
-document.getElementById("active-scheme-select").addEventListener("change", () => {
+document.getElementById("active-scheme-select")?.addEventListener("change", () => {
   renderRulesForSelectedScheme();
 });
 
-document.getElementById("run-calc-btn").addEventListener("click", async () => {
-  const schemeId = document.getElementById("active-scheme-select").value;
+document.getElementById("run-calc-btn")?.addEventListener("click", async () => {
+  const schemeId = document.getElementById("active-scheme-select")?.value;
   if (!schemeId) return alert("Select a scheme first.");
 
   const [{ data: scheme }, { data: rules }, { data: sales }] = await Promise.all([
@@ -334,7 +351,9 @@ async function refreshDashboard() {
   ]);
 
   const activeSales = (sales || []).filter((s) => s.sale_status === "active");
-  document.getElementById("kpi-sales-count").textContent = activeSales.length;
+  if (document.getElementById("kpi-sales-count")) {
+    document.getElementById("kpi-sales-count").textContent = activeSales.length;
+  }
 
   const srmTotal = (calcs || [])
     .filter((c) => c.beneficiary_role === "srm")
@@ -345,49 +364,59 @@ async function refreshDashboard() {
     .reduce((sum, c) => sum + Number(c.incentive_amount || 0), 0);
 
   const grossTotal = srmTotal + rmTotal;
-  document.getElementById("kpi-gross-incentive").textContent = formatINR(grossTotal);
-  document.getElementById("kpi-srm-share").textContent = formatINR(srmTotal);
-  document.getElementById("kpi-rm-share").textContent = formatINR(rmTotal);
+  if (document.getElementById("kpi-gross-incentive")) {
+    document.getElementById("kpi-gross-incentive").textContent = formatINR(grossTotal);
+  }
+  if (document.getElementById("kpi-srm-share")) {
+    document.getElementById("kpi-srm-share").textContent = formatINR(srmTotal);
+  }
+  if (document.getElementById("kpi-rm-share")) {
+    document.getElementById("kpi-rm-share").textContent = formatINR(rmTotal);
+  }
 
   const schemeSelect = document.getElementById("active-scheme-select");
-  const prevSelected = schemeSelect.value;
-  schemeSelect.innerHTML = (schemes || [])
-    .map((s) => `<option value="${s.id}">${s.name} (${s.start_date} to ${s.end_date})</option>`)
-    .join("");
-  if (prevSelected && [...schemeSelect.options].some((o) => o.value === prevSelected)) {
-    schemeSelect.value = prevSelected;
+  if (schemeSelect) {
+    const prevSelected = schemeSelect.value;
+    schemeSelect.innerHTML = (schemes || [])
+      .map((s) => `<option value="${s.id}">${s.name} (${s.start_date} to ${s.end_date})</option>`)
+      .join("");
+    if (prevSelected && [...schemeSelect.options].some((o) => o.value === prevSelected)) {
+      schemeSelect.value = prevSelected;
+    }
+    await renderRulesForSelectedScheme();
   }
-  await renderRulesForSelectedScheme();
 
   const canApprove = ["admin", "finance", "approver"].includes(currentProfile?.role);
   const calcTbody = document.querySelector("#calc-table tbody");
-  calcTbody.innerHTML = (calcs || []).map((c) => `
-    <tr>
-      <td>${c.vehicle_sales?.sale_date || ""}</td>
-      <td>${c.vehicle_sales?.invoice_no || ""}</td>
-      <td>${c.vehicle_sales?.veh_model_raw || ""}</td>
-      <td>${c.profiles?.full_name || c.beneficiary_id}</td>
-      <td>${String(c.beneficiary_role || "").toUpperCase()}</td>
-      <td>${formatINR(c.incentive_amount)}</td>
-      <td>${c.calc_status}</td>
-      <td>${c.calc_explanation || ""}</td>
-      <td>
-        ${canApprove && c.calc_status === "pending"
-          ? `<button class="btn approve-btn" data-id="${c.id}">Approve</button>`
-          : ""}
-      </td>
-    </tr>
-  `).join("");
+  if (calcTbody) {
+    calcTbody.innerHTML = (calcs || []).map((c) => `
+      <tr>
+        <td>${c.vehicle_sales?.sale_date || ""}</td>
+        <td>${c.vehicle_sales?.invoice_no || ""}</td>
+        <td>${c.vehicle_sales?.veh_model_raw || ""}</td>
+        <td>${c.profiles?.full_name || c.beneficiary_id}</td>
+        <td>${String(c.beneficiary_role || "").toUpperCase()}</td>
+        <td>${formatINR(c.incentive_amount)}</td>
+        <td>${c.calc_status}</td>
+        <td>${c.calc_explanation || ""}</td>
+        <td>
+          ${canApprove && c.calc_status === "pending"
+            ? `<button type="button" class="btn approve-btn" data-id="${c.id}">Approve</button>`
+            : ""}
+        </td>
+      </tr>
+    `).join("");
 
-  calcTbody.querySelectorAll(".approve-btn").forEach((btn) => {
-    btn.addEventListener("click", async () => {
-      const id = btn.getAttribute("data-id");
-      await sb.from("incentive_calculations")
-        .update({ calc_status: "approved", approved_by: currentUser.id, approved_at: new Date().toISOString() })
-        .eq("id", id);
-      await refreshDashboard();
+    calcTbody.querySelectorAll(".approve-btn").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const id = btn.getAttribute("data-id");
+        await sb.from("incentive_calculations")
+          .update({ calc_status: "approved", approved_by: currentUser.id, approved_at: new Date().toISOString() })
+          .eq("id", id);
+        await refreshDashboard();
+      });
     });
-  });
+  }
 }
 
 initSession();
