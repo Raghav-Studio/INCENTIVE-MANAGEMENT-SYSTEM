@@ -13,9 +13,14 @@ body {
   display: none !important;
 }
 
+.full-width {
+  width: 100%;
+}
+
 .muted {
   color: #57606a;
   font-size: 0.9rem;
+  margin-top: 4px;
 }
 
 .error-text {
@@ -24,29 +29,28 @@ body {
   min-height: 1.2em;
 }
 
-.container {
-  max-width: 1240px;
-  margin: 20px auto;
-  padding: 0 16px;
-  display: grid;
-  gap: 16px;
-}
-
-.card {
-  background: #ffffff;
-  border-radius: 10px;
-  padding: 18px;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+.auth-wrapper {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
 }
 
 .auth-card {
+  width: 100%;
   max-width: 400px;
-  margin: 80px auto;
+}
+
+.auth-card h1 {
+  margin: 0 0 6px;
+  font-size: 1.45rem;
 }
 
 .auth-card form {
   display: grid;
   gap: 12px;
+  margin-top: 14px;
 }
 
 .auth-card label {
@@ -56,22 +60,106 @@ body {
   font-weight: 500;
 }
 
-.topbar {
+.app-shell {
+  display: flex;
+  min-height: 100vh;
+}
+
+.sidebar {
+  width: 250px;
+  flex-shrink: 0;
   background: #161b22;
   color: #ffffff;
-  padding: 12px 20px;
   display: flex;
+  flex-direction: column;
   justify-content: space-between;
-  align-items: center;
+  padding: 16px;
+}
+
+.sidebar-brand {
+  display: grid;
+  gap: 8px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #2d333b;
+}
+
+.nav-list {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.nav-btn {
+  width: 100%;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #c9d1d9;
+  cursor: pointer;
+  font-size: 0.92rem;
+  font-weight: 500;
+}
+
+.nav-btn:hover {
+  background: #21262d;
+  color: #ffffff;
+}
+
+.nav-btn.active {
+  background: #1f6feb;
+  color: #ffffff;
+}
+
+.sidebar-footer {
+  padding-top: 12px;
+  border-top: 1px solid #2d333b;
+}
+
+.main-area {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.topbar {
+  background: #ffffff;
+  border-bottom: 1px solid #e5e7eb;
+  padding: 14px 20px;
+}
+
+.topbar h2 {
+  margin: 0;
+  font-size: 1.15rem;
 }
 
 .badge {
   background: #2f81f7;
   color: #ffffff;
-  padding: 2px 8px;
+  padding: 3px 9px;
   border-radius: 999px;
-  font-size: 0.8rem;
-  margin-left: 8px;
+  font-size: 0.78rem;
+  width: fit-content;
+}
+
+.container {
+  max-width: 1240px;
+  width: 100%;
+  margin: 20px auto;
+  padding: 0 18px;
+}
+
+.card {
+  background: #ffffff;
+  border-radius: 10px;
+  padding: 18px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+
+.card h3 {
+  margin-top: 0;
 }
 
 .grid-4 {
@@ -94,7 +182,7 @@ body {
 }
 
 .mt-2 {
-  margin-top: 12px;
+  margin-top: 14px;
 }
 
 .kpi span {
@@ -174,4 +262,14 @@ td {
 th {
   background: #f6f8fa;
   font-weight: 600;
+}
+
+@media (max-width: 820px) {
+  .app-shell {
+    flex-direction: column;
+  }
+
+  .sidebar {
+    width: 100%;
+  }
 }
