@@ -1,23 +1,169 @@
-* { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-body { margin: 0; background: #f3f5f9; color: #161b22; }
-.hidden { display: none !important; }
-.muted { color: #57606a; font-size: 0.9rem; }
-.error-text { color: #cf222e; font-size: 0.9rem; }
-.container { max-width: 1200px; margin: 20px auto; padding: 0 16px; display: grid; gap: 16px; }
-.card { background: #fff; border-radius: 10px; padding: 16px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
-.auth-card { max-width: 400px; margin: 80px auto; }
-.topbar { background: #161b22; color: #fff; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; }
-.badge { background: #2f81f7; color: #fff; padding: 2px 8px; border-radius: 999px; font-size: 0.8rem; margin-left: 8px; }
-.grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
-.grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
-.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-.mt-2 { margin-top: 10px; }
-.kpi span { display: block; font-size: 0.85rem; color: #57606a; }
-.kpi strong { font-size: 1.4rem; }
-input, select { padding: 8px 10px; border: 1px solid #d0d7de; border-radius: 6px; width: 100%; }
-.row input, .row select { width: auto; }
-.btn { padding: 8px 14px; border: 1px solid #d0d7de; border-radius: 6px; background: #fff; cursor: pointer; }
-.btn.primary { background: #1f6feb; color: #fff; border-color: #1f6feb; }
-.table-wrap { overflow-x: auto; margin-top: 10px; }
-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
-th, td { border-bottom: 1px solid #e5e7eb; padding: 8px; text-align: left; white-space: nowrap; }
+* {
+  box-sizing: border-box;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+body {
+  margin: 0;
+  background: #f3f5f9;
+  color: #161b22;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.muted {
+  color: #57606a;
+  font-size: 0.9rem;
+}
+
+.error-text {
+  color: #cf222e;
+  font-size: 0.9rem;
+  min-height: 1.2em;
+}
+
+.container {
+  max-width: 1200px;
+  margin: 20px auto;
+  padding: 0 16px;
+  display: grid;
+  gap: 16px;
+}
+
+.card {
+  background: #ffffff;
+  border-radius: 10px;
+  padding: 18px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+
+.auth-card {
+  max-width: 400px;
+  margin: 80px auto;
+}
+
+.auth-card form {
+  display: grid;
+  gap: 12px;
+}
+
+.auth-card label {
+  display: grid;
+  gap: 6px;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.topbar {
+  background: #161b22;
+  color: #ffffff;
+  padding: 12px 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.badge {
+  background: #2f81f7;
+  color: #ffffff;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  margin-left: 8px;
+}
+
+.grid-4 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+}
+
+.grid-3 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.mt-2 {
+  margin-top: 12px;
+}
+
+.kpi span {
+  display: block;
+  font-size: 0.85rem;
+  color: #57606a;
+  margin-bottom: 4px;
+}
+
+.kpi strong {
+  font-size: 1.45rem;
+}
+
+input,
+select {
+  padding: 8px 10px;
+  border: 1px solid #d0d7de;
+  border-radius: 6px;
+  width: 100%;
+  background: #ffffff;
+  color: #161b22;
+}
+
+.row input,
+.row select {
+  width: auto;
+}
+
+.btn {
+  padding: 8px 14px;
+  border: 1px solid #d0d7de;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #161b22;
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn.primary {
+  background: #1f6feb;
+  color: #ffffff;
+  border-color: #1f6feb;
+}
+
+.table-wrap {
+  overflow-x: auto;
+  margin-top: 10px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+
+th,
+td {
+  border-bottom: 1px solid #e5e7eb;
+  padding: 8px 10px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+th {
+  background: #f6f8fa;
+  font-weight: 600;
+}
