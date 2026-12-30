@@ -1,0 +1,20 @@
+{
+  "name": "ims-cross-platform",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Incentive Management System - web, Android and iOS shell",
+  "scripts": {
+    "cap:sync": "npx cap sync",
+    "android": "npx cap open android",
+    "ios": "npx cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "^7.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/cli": "^7.0.0",
+    "@capacitor/ios": "^7.0.0",
+    "typescript": "^7.1.2"
+  }
+}

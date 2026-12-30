@@ -1,0 +1,8 @@
+{
+  "appId": "com.incentivestudio.ims",
+  "appName": "IMS",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
