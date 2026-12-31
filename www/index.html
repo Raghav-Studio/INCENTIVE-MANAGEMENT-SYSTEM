@@ -1019,7 +1019,7 @@
             </div>
           </div>
           <button type="button" id="export-visible-records" class="btn" style="background:#21885b!important;color:#fff!important;border:1px solid #21885b!important;font-weight:750">⬇ Export Current Section</button>
-          <details id="my-profile-menu" style="position:relative"><summary style="cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px"><img id="my-profile-avatar" alt="Profile picture" src="" style="display:none;width:34px;height:34px;border-radius:50%;object-fit:cover;border:1px solid var(--border,#ccc)"><span id="user-badge" class="badge"></span></summary><div class="card" style="position:absolute;right:0;top:42px;z-index:30;min-width:280px;padding:14px;box-shadow:0 8px 24px #0002"><strong>My Profile Picture</strong><p class="muted">Upload or change your own photo.</p><input type="file" id="my-avatar-file" accept="image/png,image/jpeg,image/webp"><button type="button" class="btn primary mt-2" id="upload-my-avatar">Save Profile Picture</button><p id="avatar-upload-status" class="muted" aria-live="polite"></p><div id="employee-password-section" class="hidden" style="border-top:1px solid var(--border,#ddd);margin-top:14px;padding-top:14px"><strong>Change My Password</strong><p class="muted">Enter your current password and choose a new one.</p><label for="my-current-password">Current Password</label><input id="my-current-password" type="password" autocomplete="current-password" style="width:100%;margin:5px 0 9px"><label for="my-new-password">New Password</label><input id="my-new-password" type="password" autocomplete="new-password" minlength="8" style="width:100%;margin:5px 0 9px"><label for="my-confirm-password">Confirm New Password</label><input id="my-confirm-password" type="password" autocomplete="new-password" minlength="8" style="width:100%;margin:5px 0 9px"><button type="button" class="btn primary mt-2" id="change-my-password">Update Password</button><p id="password-change-status" class="muted" aria-live="polite"></p></div></div></details>
+          <details id="my-profile-menu" style="position:relative"><summary style="cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px"><img id="my-profile-avatar" alt="Profile picture" src="" style="display:none;width:34px;height:34px;border-radius:50%;object-fit:cover;border:1px solid var(--border,#ccc)"><span id="user-badge" class="badge"></span></summary><div class="card" style="position:absolute;right:0;top:42px;z-index:30;min-width:280px;padding:14px;box-shadow:0 8px 24px #0002"><strong>My Profile Picture</strong><p class="muted">Upload or change your own photo.</p><input type="file" id="my-avatar-file" accept="image/png,image/jpeg,image/webp"><button type="button" class="btn primary mt-2" id="upload-my-avatar">Save Profile Picture</button><p id="avatar-upload-status" class="muted" aria-live="polite"></p><div style="margin:14px 0 4px;padding-top:12px;border-top:1px solid var(--border,#ddd)"><button type="button" id="profile-logout-btn" class="btn danger" style="width:100%;min-height:44px;font-weight:700">Sign Out</button></div><div id="employee-password-section" class="hidden" style="border-top:1px solid var(--border,#ddd);margin-top:14px;padding-top:14px"><strong>Change My Password</strong><p class="muted">Enter your current password and choose a new one.</p><label for="my-current-password">Current Password</label><input id="my-current-password" type="password" autocomplete="current-password" style="width:100%;margin:5px 0 9px"><label for="my-new-password">New Password</label><input id="my-new-password" type="password" autocomplete="new-password" minlength="8" style="width:100%;margin:5px 0 9px"><label for="my-confirm-password">Confirm New Password</label><input id="my-confirm-password" type="password" autocomplete="new-password" minlength="8" style="width:100%;margin:5px 0 9px"><button type="button" class="btn primary mt-2" id="change-my-password">Update Password</button><p id="password-change-status" class="muted" aria-live="polite"></p></div></div></details>
           <button type="button" id="top-admin-control" class="btn primary admin-only hidden">Admin Control Panel</button>
         </div>
       </header>
@@ -3832,7 +3832,8 @@
         if (loginButton) { loginButton.disabled = false; loginButton.textContent = originalButtonText; }
       });
 
-      document.getElementById("logout-btn")?.addEventListener("click", async (e) => {
+      // Both Sign Out buttons use the same logout process.
+      async function handleSignOut(e) {
         e.preventDefault();
         try {
           await sb.auth.signOut();
@@ -3842,7 +3843,10 @@
         currentUser = null;
         currentProfile = null;
         showAuthScreen();
-      });
+      }
+
+      document.getElementById("logout-btn")?.addEventListener("click", handleSignOut);
+      document.getElementById("profile-logout-btn")?.addEventListener("click", handleSignOut);
 
       document.getElementById("download-template-btn")?.addEventListener("click", downloadIncentiveTemplate);
       document.getElementById("download-imported-btn")?.addEventListener("click", downloadImportedSalesData);
@@ -4611,7 +4615,33 @@
       #app-view .nav-list .nav-btn.active {
         box-shadow:inset 0 -3px #20a36b !important;
       }
-      #app-view .sidebar-footer { display:none !important; }
+      /* Keep Sign Out visible on mobile APK as well as desktop. */
+      #app-view .sidebar-footer {
+        display:flex !important;
+        justify-content:flex-end !important;
+        align-items:center !important;
+        width:100% !important;
+        margin:6px 0 0 !important;
+        padding:7px 0 0 !important;
+        border-top:1px solid rgba(255,255,255,.22) !important;
+      }
+      #app-view .sidebar-footer #logout-btn {
+        display:inline-flex !important;
+        align-items:center !important;
+        justify-content:center !important;
+        width:auto !important;
+        min-width:105px !important;
+        min-height:36px !important;
+        padding:7px 14px !important;
+        border:1px solid rgba(255,255,255,.42) !important;
+        border-radius:8px !important;
+        background:#d94343 !important;
+        color:#fff !important;
+        font-size:.8rem !important;
+        font-weight:700 !important;
+        opacity:1 !important;
+        visibility:visible !important;
+      }
       #app-view #sidebar-menu-toggle { display:none !important; }
       #app-view > .main-area { width:100% !important; min-width:0 !important; }
     }
