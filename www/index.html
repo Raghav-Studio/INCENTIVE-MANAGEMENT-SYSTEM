@@ -1441,10 +1441,10 @@
 
     function downloadImportErrorFile(rows = parsedPreviewRows) {
       if (!window.XLSX) { alert("Excel library did not load. Please refresh and try again."); return; }
-      const invalid = (rows || []).filter(row => (row._errors || []).length > 0 || (row._employeeErrors || []).length > 0);
+      const invalid = (rows || []).filter(row => (row._errors || []).length > 0 || (row._employeeErrors || []).length > 0 || (row._importErrors || []).length > 0);
       if (!invalid.length) { alert("No import errors found. All previewed rows are valid."); return; }
       const headings = ["Excel Row", "S.N.", "INV DATE", "INV. NO.", "CUSTOMER NAME", "VEH.MODEL", "CHASSIS NO.", "SPECIAL DISCOUNT", "ACCESSORIES", "MSP+", "RM ID", "SRM ID", "ERROR REASON"];
-      const data = invalid.map(row => [row._excelRow || "", row.sn ?? "", row.sale_date || "", row.invoice_no || "", row.customer_name || "", row.veh_model_raw || "", row.chassis_no || "", row.special_discount ?? "", row.accessories_amount ?? "", row.msp_plus ?? "", row.rm_employee_id_raw || "", row.srm_employee_id_raw || "", [...(row._errors || []), ...(row._employeeErrors || [])].join("; ")]);
+      const data = invalid.map(row => [row._excelRow || "", row.sn ?? "", row.sale_date || "", row.invoice_no || "", row.customer_name || "", row.veh_model_raw || "", row.chassis_no || "", row.special_discount ?? "", row.accessories_amount ?? "", row.msp_plus ?? "", row.rm_employee_id_raw || "", row.srm_employee_id_raw || "", [...(row._errors || []), ...(row._employeeErrors || []), ...(row._importErrors || [])].join("; ")]);
       const ws = XLSX.utils.aoa_to_sheet([headings, ...data]);
       ws["!cols"] = [{wch:12},{wch:8},{wch:14},{wch:20},{wch:24},{wch:24},{wch:22},{wch:18},{wch:16},{wch:14},{wch:24},{wch:24},{wch:60}];
       ws["!autofilter"] = { ref: `A1:M${data.length + 1}` };
@@ -3518,9 +3518,25 @@
     function installLiveTableSearch(root=document){
       root.querySelectorAll(".table-wrap table:not([data-live-search-ready])").forEach(table=>{
         table.dataset.liveSearchReady="1";
-        const box=document.createElement("input");box.type="search";box.className="table-live-search";box.placeholder="Search this table...";box.style.cssText="width:100%;max-width:360px;margin:0 0 8px;padding:9px 12px;border:1px solid var(--border,#ddd);border-radius:8px";
+        const box=document.createElement("input");
+        box.type="search";
+        box.className="table-live-search";
+        box.placeholder="Search this table...";
+        box.setAttribute("aria-label","Search table records");
+        box.style.cssText="width:100%;max-width:360px;margin:0 0 8px;padding:9px 12px;border:1px solid var(--border,#ddd);border-radius:8px";
         table.parentElement.insertBefore(box,table);
-        box.addEventListener("input",()=>{const q=box.value.trim().toLocaleLowerCase();table.querySelectorAll("tbody tr").forEach(tr=>{const vals=[tr.textContent,...[...tr.querySelectorAll("input,select,textarea")].map(el=>el.type==="checkbox"?String(el.checked):el.value)].join(" ").toLocaleLowerCase();tr.style.display=vals.includes(q)?"":"none";});});
+        const apply=()=>{
+          const q=box.value.trim().toLocaleLowerCase();
+          table.querySelectorAll("tbody tr").forEach(tr=>{
+            const vals=[
+              tr.textContent || "",
+              ...[...tr.querySelectorAll("input,select,textarea")].map(el=>el.type==="checkbox"?String(el.checked):(el.value||""))
+            ].join(" ").toLocaleLowerCase();
+            tr.hidden=!!q && !vals.includes(q);
+          });
+        };
+        box.addEventListener("input",apply);
+        box.addEventListener("search",apply);
       });
     }
     function selectedAdminIndexes(){return [...document.querySelectorAll("#admin-grid-body tr")].filter(tr=>tr.querySelector(".admin-row-check")?.checked).map(tr=>Number(tr.dataset.row));}
@@ -4040,13 +4056,21 @@
             alert("Import stopped. These employee IDs must match one active profile exactly (duplicate employee IDs are not allowed):\n" + [...new Set(unresolved)].join("\n") + "\n\nYou can now download the Error File for these rows.");
             return;
           }
-          const dbRows = rowsWithEmployees.map(({ rm_employee_id_export, srm_employee_id_export, _employeeErrors, _excelRow, _errors, fuel_type, sn, ...row }) => row);
+          const dbRows = rowsWithEmployees.map(({ rm_employee_id_export, srm_employee_id_export, _employeeErrors, _importErrors, _excelRow, _errors, _warnings, fuel_type, sn, ...row }) => row);
           const { error } = await sb
             .from("vehicle_sales")
             .upsert(dbRows, { onConflict: "invoice_no" });
 
           if (error) {
-            alert("Import failed: " + error.message);
+            const reason = `Database import failed: ${error.message}`;
+            validRows.forEach(row => { row._importErrors = [reason]; });
+            const failedByExcelRow = new Map(validRows.map(row => [row._excelRow, row._importErrors]));
+            parsedPreviewRows.forEach(row => { row._importErrors = failedByExcelRow.get(row._excelRow) || []; });
+            const errorBtn = document.getElementById("download-error-btn");
+            if (errorBtn) errorBtn.disabled = !parsedPreviewRows.some(row => (row._errors || []).length || (row._employeeErrors || []).length || (row._importErrors || []).length);
+            const statusEl = document.getElementById("import-status");
+            if (statusEl) statusEl.textContent = `Import failed. ${validRows.length} row(s) were not confirmed as imported. Download the Error File for the database error.`;
+            alert("Import failed: " + error.message + "\\n\\nNo successful import was confirmed. Download the Error File to review the failure reason.");
             return;
           }
 
@@ -4744,5 +4768,86 @@
 })();
 </script>
 
+
+<style id="ims-mobile-employee-report-table-fix">
+  /* Employee incentive reports: preserve readable columns on phones without wrapping. */
+  #employee-report-card,
+  #employee-report-card #employee-list,
+  #employee-report-card #employee-detail {
+    min-width: 0;
+    max-width: 100%;
+  }
+  #employee-report-card .table-wrap {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto !important;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+  }
+  #employee-report-card .table-wrap table {
+    width: max-content !important;
+    min-width: 100% !important;
+    max-width: none !important;
+    table-layout: auto !important;
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+  #employee-report-card .table-wrap th,
+  #employee-report-card .table-wrap td {
+    white-space: nowrap !important;
+    overflow-wrap: normal !important;
+    word-break: normal !important;
+    min-width: 84px;
+    vertical-align: middle;
+  }
+  #employee-report-card .table-wrap th { min-width: 96px; }
+  #employee-report-card .table-wrap td button,
+  #employee-report-card .table-wrap th button { white-space: nowrap !important; }
+  #employee-report-card .ims-column-filter-row th { min-width: 96px; }
+  #employee-report-card .ims-column-filter { min-width: 88px !important; width: 100%; }
+  #employee-report-card .table-live-search { box-sizing: border-box; max-width: 100%; }
+
+  /* Employee summary columns */
+  #employee-report-card #employee-list table th:nth-child(1),
+  #employee-report-card #employee-list table td:nth-child(1) { min-width: 112px; }
+  #employee-report-card #employee-list table th:nth-child(2),
+  #employee-report-card #employee-list table td:nth-child(2) { min-width: 145px; }
+  #employee-report-card #employee-list table th:nth-child(3),
+  #employee-report-card #employee-list table td:nth-child(3) { min-width: 76px; }
+  #employee-report-card #employee-list table th:nth-child(4),
+  #employee-report-card #employee-list table td:nth-child(4) { min-width: 82px; }
+  #employee-report-card #employee-list table th:nth-child(5),
+  #employee-report-card #employee-list table td:nth-child(5) { min-width: 128px; }
+  #employee-report-card #employee-list table th:nth-child(6),
+  #employee-report-card #employee-list table td:nth-child(6) { min-width: 148px; }
+
+  /* Invoice-wise details: wider fields remain on one line and are reached by scrolling. */
+  #employee-report-card #employee-detail .table-wrap table th:nth-child(1),
+  #employee-report-card #employee-detail .table-wrap table td:nth-child(1) { min-width: 108px; }
+  #employee-report-card #employee-detail .table-wrap table th:nth-child(2),
+  #employee-report-card #employee-detail .table-wrap table td:nth-child(2) { min-width: 118px; }
+  #employee-report-card #employee-detail .table-wrap table th:nth-child(3),
+  #employee-report-card #employee-detail .table-wrap table td:nth-child(3) { min-width: 158px; }
+  #employee-report-card #employee-detail .table-wrap table th:nth-child(4),
+  #employee-report-card #employee-detail .table-wrap table td:nth-child(4) { min-width: 145px; }
+  #employee-report-card #employee-detail .table-wrap table th:nth-child(5),
+  #employee-report-card #employee-detail .table-wrap table td:nth-child(5) { min-width: 76px; }
+  #employee-report-card #employee-detail .table-wrap table th:nth-child(6),
+  #employee-report-card #employee-detail .table-wrap table td:nth-child(6) { min-width: 112px; }
+  #employee-report-card #employee-detail .table-wrap table th:nth-child(7),
+  #employee-report-card #employee-detail .table-wrap table td:nth-child(7) { min-width: 138px; }
+  #employee-report-card #employee-detail .table-wrap table th:nth-child(8),
+  #employee-report-card #employee-detail .table-wrap table td:nth-child(8) { min-width: 220px; }
+
+  @media (max-width: 700px) {
+    #employee-report-card .table-wrap { max-width: calc(100vw - 44px); }
+    #employee-report-card .table-wrap th,
+    #employee-report-card .table-wrap td { padding: 9px 10px !important; font-size: 12px !important; }
+    #employee-report-card .ims-filter-tools { flex-wrap: wrap; }
+  }
+</style>
 </body>
 </html>
